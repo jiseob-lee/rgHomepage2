@@ -1,8 +1,8 @@
 var appTyping = angular.module('rg.Typing', ['ngMaterial']);
 
-appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdDialog', '$location', '$routeParams',
+appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdDialog', '$q', $location', '$routeParams',
 	
-    function ($scope, $log, $http, $compile, $mdDialog, $location, $routeParams) {
+    function ($scope, $log, $http, $compile, $mdDialog, $q, $location, $routeParams) {
 
 		var typing = this;
 		
@@ -668,7 +668,7 @@ appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdD
 		
 		typing.makeBibleChaptersList = function(phrase, articleCount, bibleChapter) {
 			
-			//var deferred = $q.defer();
+			var deferred = $q.defer();
 			
 			var param = {
 					phrase : phrase,
@@ -693,7 +693,7 @@ appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdD
 					});
 				}
 				
-				//deferred.resolve(chapterList);
+				deferred.resolve(chapterList);
 				
 				//$scope.bibleChapters = bibleChapter == null ? 1 : bibleChapter;
 
@@ -709,7 +709,7 @@ appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdD
 				alert("에러가 발생하였습니다.");
 			});
 			
-			//return deferred.promise;
+			return deferred.promise;
 			
 		}
 
