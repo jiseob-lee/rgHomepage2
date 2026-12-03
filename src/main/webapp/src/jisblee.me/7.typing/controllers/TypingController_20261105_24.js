@@ -174,13 +174,28 @@ appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdD
 			var wrong = false;
 			
 			// 색상 초기화
+			index = Number(index);
+
+			if (typing.lastColoredIndex === undefined) {
+				// 최초 1회만 전체 초기화
+				$("#sourceDiv span").css({ "background-color": "#303030", "color": "white" });
+			
+			} else if (typing.lastColoredIndex !== index) {
+				$("#sourceDiv_" + typing.lastColoredIndex + " span")
+					.css({ "background-color": "#303030", "color": "white" });
+			}
+			
+			$("#sourceDiv_" + index + " span").css({ "background-color": "#053c4f", "color": "#e8e8e8" });
+			
+			typing.lastColoredIndex = index;
+			
+			////$("[id^=sourceSpan_" + index + "]").css("background-color", "#053c4f");
+			//$("[id^=sourceSpan_]").css("background-color", "#303030");
 			//$("[id^=sourceSpan_" + index + "]").css("background-color", "#053c4f");
-			$("[id^=sourceSpan_]").css("background-color", "#303030");
-			$("[id^=sourceSpan_" + index + "]").css("background-color", "#053c4f");
-			//$("[id^=sourceSpan_]").css("background-color", "#053c4f");
+			////$("[id^=sourceSpan_]").css("background-color", "#053c4f");
 						
-			$("[id^=sourceSpan_]").css("color", "white");
-			$("[id^=sourceSpan_" + index + "_]").css("color", "#e8e8e8");
+			//$("[id^=sourceSpan_]").css("color", "white");
+			//$("[id^=sourceSpan_" + index + "_]").css("color", "#e8e8e8");
 			
 			var source = $("#sourceHidden_" + index).val();
 			
@@ -808,11 +823,15 @@ appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdD
 			
 			if ($("#preTyped").val() == "1") {
 				alert("맨 위쪽에서 오른쪽 끝에 있는\n'연습 내역 삭제' 버튼을 클릭하여\n연습 내역을 삭제해주시기 바랍니다.");
+				checked = false;
 				return;
 			}
 			
             typing.enterKeyInputed = true;
 			typing.activeElementIndex = index;
+			
+			// 2026.12.02 ChatGPT 조언
+			//typing.checkTyping(index, null, true);
 			
 			if ($scope.myEnterKey == 32) {  // 32 : spacabar
 
@@ -1065,6 +1084,8 @@ appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdD
 			//출처: https://deafjwhong.tistory.com/27 [데프홍's Story]
 		}
 
+		
+		/*
 		$scope.checkResult2 = function(index) {  // for space bar
 			
 			//alert("processed : " + processed + "\nchecked : " + checked);
@@ -1110,6 +1131,9 @@ appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdD
 			}
 			//출처: https://deafjwhong.tistory.com/27 [데프홍's Story]
 		}
+		*/
+		
+		
 
 		typing.showMessage = function(ev) {
 			
@@ -1247,7 +1271,8 @@ appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdD
 								$("#typing_" + firstWrong).focus();
 								
 								setTimeout(function(){ 
-									$("#typing_" + firstWrong).selectionStart = $("#typing_" + firstWrong).selectionEnd = 10000; 
+									//$("#typing_" + firstWrong).selectionStart = $("#typing_" + firstWrong).selectionEnd = 10000;
+									$("#typing_" + firstWrong)[0].setSelectionRange(10000, 10000); 
 								}, 0);
 								
 								var top = document.getElementById( "typing_" + firstWrong ).documentOffsetTop() - ( window.innerHeight / 2 );
@@ -1478,7 +1503,7 @@ appTyping.directive('myEnter', function () {
 });
 */
 
-
+/*
 appTyping.directive('mySpecialKey', function () {
 	return {
 		restrict: 'A',
@@ -1534,7 +1559,7 @@ appTyping.directive('mySpecialKey', function () {
 		}
 	}
 });
-
+*/
 
 
 
@@ -1586,3 +1611,56 @@ appTyping.directive('mySpecialKey', function () {
     }
 });
 */
+
+
+appTyping.directive('mySpecialKey', function () {
+	return {
+		restrict: 'A',
+		link: function (scope, element, attrs) {
+			var el = element[0];
+			var before = null;   // keydown 시점 상태
+
+			element.on('keydown', function (event) {
+				before = { value: el.value, start: el.selectionStart, end: el.selectionEnd };
+
+				if (event.key === 'Tab' || event.keyCode === 9) {
+					scope.myEnterKey = 9;
+					scope.$applyAsync(function () {
+						scope.$eval(attrs.myEnter, { $event: event });
+					});
+				}
+			});
+
+			element.on('keyup', function (event) {
+				var isSpace = (event.key === ' ' || event.key === 'Spacebar' || event.keyCode === 32);
+
+				// ★ 캐럿 보정: 공백은 들어갔는데 캐럿이 제자리인 경우
+				if (isSpace && before && before.start === before.end) {
+					var pos = el.selectionStart;
+					if (el.value.length > before.value.length
+							&& pos === el.selectionEnd
+							&& pos === before.start
+							&& el.value.charAt(pos) === ' ') {
+						el.setSelectionRange(pos + 1, pos + 1);
+						console.log('caret fixed', el.id, pos);  // 재현 확인용
+					}
+				}
+
+				var dataI = el.id.substring(7);
+				scope.checkKeyUp(event, dataI);
+
+				if (event.key === 'Enter' || event.keyCode === 13) {
+					scope.myEnterKey = 13;
+					scope.$applyAsync(function () {
+						scope.$eval(attrs.myEnter, { $event: event });
+					});
+				} else if (isSpace) {
+					scope.myEnterKey = 32;
+					scope.$applyAsync(function () {
+						scope.$eval(attrs.myEnter, { $event: event });
+					});
+				}
+			});
+		}
+	};
+});
