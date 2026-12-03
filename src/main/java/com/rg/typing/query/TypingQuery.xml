@@ -211,7 +211,7 @@
 		WHERE
 		
 			login_id = #{loginId}
-			and title like #{phrase} || '%'
+			and title like CONCAT(#{phrase}, '%')
 			
 		GROUP BY
 		
