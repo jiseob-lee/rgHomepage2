@@ -1,6 +1,6 @@
 var appTyping = angular.module('rg.Typing', ['ngMaterial']);
 
-appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdDialog', '$q', $location', '$routeParams',
+appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdDialog', '$q', '$location', '$routeParams',
 	
     function ($scope, $log, $http, $compile, $mdDialog, $q, $location, $routeParams) {
 
