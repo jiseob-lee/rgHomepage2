@@ -364,6 +364,116 @@ public class AttachmentController {
 		}
 	}
 
+
+
+	@RequestMapping(value = {"/fileDownload2.do", "/rg/fileDownload2.do"})
+	public ResponseEntity<StreamingResponseBody> downloadFile2(HttpServletRequest request, HttpServletResponse response) {
+	//public ResponseEntity<?> downloadFile(HttpServletRequest request, HttpServletResponse response) {
+
+		String idx = request.getParameter("idx");
+		String filename = request.getParameter("filename");
+
+		if (idx == null || "".equals(idx) || filename == null || "".equals(filename)) {
+			//return;
+			//throw new RuntimeException("the given URL path is not valid");
+			return ResponseEntity
+		            .status(HttpStatus.BAD_REQUEST)
+		            .body(null);
+		}
+
+		String fileUploadPath = AttachmentService.getFileUploadPath("0");
+
+		AttachmentDTO attachmentDTO = attachmentService.getAttachmentDTOInfo(idx);
+
+		if (attachmentDTO == null || !filename.equals(attachmentDTO.getServerFileName())) {
+			//logger.error("############################");
+			//logger.error(filename + " : " + attachmentDTO.getServerFileName());
+			//return;
+			//throw new RuntimeException("the given URL path is not valid");
+			return ResponseEntity
+		            .status(HttpStatus.BAD_REQUEST)
+		            .body(null);
+		}
+		
+		
+		String filePath = fileUploadPath + filename .substring(0, 4) + "/" + filename + "." + attachmentDTO.getAttachmentExt();
+		File f = new File(filePath);
+		
+		StreamingResponseBody stream = null;
+		
+		if (f.exists()) {
+			//UrlResource resource;
+		    //try{
+		        //resource = new UrlResource("file:"+ filePath);
+		    //}catch (MalformedURLException e){
+		        //logger.error("the given File path is not valid");
+		        //e.getStackTrace();
+		        //throw new RuntimeException("the given URL path is not valid");
+		    //}
+			
+			try {
+			
+				final java.io.InputStream inputStream = new FileInputStream(f);
+
+			    stream = outputStream -> {
+			        byte[] buffer = new byte[1024];
+			        int bytesRead;
+			        while ((bytesRead = inputStream.read(buffer)) != -1) {
+			            outputStream.write(buffer, 0, bytesRead);
+			        }
+			        inputStream.close();
+			    };
+			    
+			} catch (FileNotFoundException e) {
+				e.printStackTrace();
+			}
+
+		    //Header
+		    String originalFileName = attachmentDTO.getAttachmentName() + "." + attachmentDTO.getAttachmentExt();
+		    String encodedOriginalFileName = UriUtils.encode(originalFileName, StandardCharsets.UTF_8);
+
+		    String contentDisposition = "attachment; filename=\"" + encodedOriginalFileName + "\"";
+
+			HttpSession session = request.getSession();
+			session.removeAttribute(request.getParameter("filename"));
+			
+			attachmentService.saveDownloadHistory(request, attachmentDTO);
+			
+		    return ResponseEntity
+		            .ok()
+		            .header(HttpHeaders.CONTENT_DISPOSITION, contentDisposition)
+		            .contentType(MediaType.APPLICATION_OCTET_STREAM)
+		            .contentLength(f.length())
+		            .body(stream);
+		
+		} else {  // 파일이 없을 때.
+			
+		    StreamingResponseBody body = outputStream -> {
+		        String html = """
+		            <!doctype html>
+		            <html lang="ko">
+		            <head><meta charset="UTF-8"><title>파일 없음</title></head>
+		            <body>
+		            <h1>요청한 파일을 찾을 수 없습니다.</h1>
+		            <br/>
+		            뒤로 가기를 눌러 주시기 바랍니다.
+		            </body>
+		            </html>
+		            """;
+
+		        outputStream.write(html.getBytes(StandardCharsets.UTF_8));
+		        outputStream.flush();
+		    };
+
+			//throw new RuntimeException("the given file does not exists.");
+			return ResponseEntity
+		            .status(HttpStatus.BAD_REQUEST)
+		            //.contentType(MediaType.TEXT_HTML)
+		            .contentType(new MediaType("text", "html", StandardCharsets.UTF_8))
+		            .body(body);
+		}
+	}
+
 	
 	
 	@RequestMapping(value = {"/fileDownload_backup_20250608.do", "/rg/fileDownload_backup_20250608.do"})
