@@ -146,17 +146,33 @@ appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdD
 				}
 			}
 
+			//console.log("");
+			//console.log("returnValue", returnValue);
+			//console.log("returnValue.length", returnValue == null ? -1 : returnValue.length);
+			
 			if (returnValue != null) {
 				typing.activeElementIndex = index;
+				
+				//console.log("skipCheckTyping", skipCheckTyping);
+				//console.log("val", val);
+				//console.log("val.length", val.length);
+				
 				if (!skipCheckTyping) {
+					//console.log("checkTyping 1");
 	    			typing.checkTyping(index, returnValue);
-				}
+				//} else if (returnValue != null && returnValue.length == 0) {
+				} //else if (val.length == 0) {
+					//console.log("checkTyping 2");
+					//typing.checkTyping(index, returnValue);
+				//}
 	    		
 	    		//console.log("returnValue", returnValue);
 	    		
 	    		if ($("#typing_" + index).val() == "") {
 	    			typing.typing[index].status = 0;  // 모두 삭제이면 미입력으로 바꿈
 	    		}
+			} else {
+				typing.checkTyping(index, returnValue);
 			}
 		}
         
@@ -1612,6 +1628,7 @@ appTyping.directive('mySpecialKey', function () {
 });
 */
 
+var lastValue = null; 
 
 appTyping.directive('mySpecialKey', function () {
 	return {
@@ -1621,6 +1638,9 @@ appTyping.directive('mySpecialKey', function () {
 			var before = null;   // keydown 시점 상태
 
 			element.on('keydown', function (event) {
+				
+				lastValue = null;   // 새 키를 누르면 초기화
+				
 				before = { value: el.value, start: el.selectionStart, end: el.selectionEnd };
 
 				if (event.key === 'Tab' || event.keyCode === 9) {
@@ -1632,8 +1652,9 @@ appTyping.directive('mySpecialKey', function () {
 			});
 
 			element.on('keyup', function (event) {
+				
 				var isSpace = (event.key === ' ' || event.key === 'Spacebar' || event.keyCode === 32);
-
+				
 				// ★ 캐럿 보정: 공백은 들어갔는데 캐럿이 제자리인 경우
 				if (isSpace && before && before.start === before.end) {
 					var pos = el.selectionStart;
@@ -1647,7 +1668,10 @@ appTyping.directive('mySpecialKey', function () {
 				}
 
 				var dataI = el.id.substring(7);
-				scope.checkKeyUp(event, dataI);
+				if (el.value !== lastValue) {
+				    lastValue = el.value;
+				    scope.checkKeyUp(event, dataI);
+				}
 
 				if (event.key === 'Enter' || event.keyCode === 13) {
 					scope.myEnterKey = 13;
