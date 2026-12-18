@@ -80,6 +80,7 @@ appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdD
 			var val = $("#typing_" + index).val();
 			
 			var keyCode = e.which ? e.which : e.keyCode;
+			//console.log("which", e.which, "keyCode", e.keyCode, "key", event.key);
 			//$log.debug("keyCode", keyCode);
 			var functionalKey = false;
 			switch (keyCode) {
@@ -145,7 +146,15 @@ appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdD
 					}
 				}
 			}
-
+			
+			//console.log("keyCode", keyCode);
+			
+			if (keyCode == 13) {
+				skipCheckTyping = false;
+			}
+			
+			//console.log("skipCheckTyping", skipCheckTyping);
+			
 			//console.log("");
 			//console.log("returnValue", returnValue);
 			//console.log("returnValue.length", returnValue == null ? -1 : returnValue.length);
@@ -159,7 +168,11 @@ appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdD
 				
 				if (!skipCheckTyping) {
 					//console.log("checkTyping 1");
-	    			typing.checkTyping(index, returnValue);
+					if (keyCode == 13) {
+						typing.checkTyping(index, null);
+					} else {
+	    				typing.checkTyping(index, returnValue);
+					}
 				//} else if (returnValue != null && returnValue.length == 0) {
 				} //else if (val.length == 0) {
 					//console.log("checkTyping 2");
@@ -266,6 +279,8 @@ appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdD
 			}
 			
 			//console.log("wrong", wrong);
+			
+			//console.log("source", source.trim(), "target", target.trim());
 			
 			// if (wrong) {
 			if (source.trim() == target.trim()) {
@@ -1001,6 +1016,9 @@ appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdD
 					//console.log("typing.typing 12345", typing.typing);
 					
 					for (var i = 0; i < typing.count; i++) {
+						//if (i < 3) {
+							//console.log("status", typing.typing[i].status);
+						//}
 						if (typing.typing[i].status == -1) {
 							if (message == "") {
 								message += "" + (i + 1);
@@ -1021,10 +1039,12 @@ appTyping.controller('TypingCtrl', ['$scope', '$log', '$http', '$compile', '$mdD
 					
 					//alert("typing.typing 12345 : " + typing.typing + "\nresult : " + result + "\ntyping.typing.length : " + typing.typing.length);
 					
+					//console.log("message", message);
+
 					if (result != typing.typing.length) {  // 모두 완료하고 결과를 보여준다.
 					
 						//console.log("message", message);
-						
+												
 						if (message.length > 0) {
 							
 							message += " 번째 항목이 맞지 않습니다.";
@@ -1637,8 +1657,16 @@ appTyping.directive('mySpecialKey', function () {
 			var el = element[0];
 			var before = null;   // keydown 시점 상태
 
+			//console.log("event.keyCode", event.keyCode, "event.key", event.key);
+			
+
 			element.on('keydown', function (event) {
-				
+
+				if (event.isComposing || event.keyCode === 229) {
+					//console.log("isComposing....");
+					return;
+				}
+
 				lastValue = null;   // 새 키를 누르면 초기화
 				
 				before = { value: el.value, start: el.selectionStart, end: el.selectionEnd };
@@ -1652,6 +1680,11 @@ appTyping.directive('mySpecialKey', function () {
 			});
 
 			element.on('keyup', function (event) {
+				
+				if (event.isComposing || event.keyCode === 229) {
+					//console.log("isComposing....");
+					return;
+				}
 				
 				var isSpace = (event.key === ' ' || event.key === 'Spacebar' || event.keyCode === 32);
 				
